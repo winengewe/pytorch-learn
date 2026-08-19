@@ -1,0 +1,19 @@
+{attribute 'qualified_only'}
+VAR_GLOBAL
+    // Inputs from Hardware Sensors & Sensors
+    bTriggerInspection  : BOOL;             // High pulse from optical proximity sensor
+    sPartSerialNumber   : STRING(31);       // RFID/Barcode reader serial number
+    nPartTypeId         : INT := 1;         // Part recipe ID
+    fConveyorPosition   : LREAL;            // Motion axis 1 encoder position (mm)
+
+    // Outputs to Middleware & PyTorch Inference Engine (via ADS)
+    nInspectionResult   : INT := 0;         // 0: IDLE, 1: PASS, 2: FAIL, 3: REJECT
+    fConfidenceScore    : REAL := 0.0;      // PyTorch prediction confidence (0.0 - 1.0)
+    nDefectCount        : INT := 0;         // Number of detected anomalies
+    nCycleTimeMs        : DINT := 0;        // Total inspection pipeline latency in ms
+    
+    // System Status & Handshaking
+    nSystemState        : INT := 10;        // 10: IDLE, 20: INSPECTING, 30: DECISION_WRITTEN, 99: FAULT
+    bHeartbeat          : BOOL;             // Toggled by Python Middleware every 500ms
+    bEmergencyStop      : BOOL := FALSE;    // E-Stop interlocking flag
+END_VAR

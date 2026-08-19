@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATF System HMI - Beckhoff TwinCAT & PyTorch AI Inspection</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="hmi-container">
+        <!-- Header -->
+        <header class="hmi-header">
+            <div class="logo-title">
+                <h1>⚡ ATF Vision & Inspection System</h1>
+                <span class="subtitle">Beckhoff TwinCAT 3 PLC + PyADS + PyTorch AI + MING Telemetry Stack</span>
+            </div>
+            <div class="status-badges">
+                <span id="ads-status" class="badge badge-success">TwinCAT ADS: CONNECTED</span>
+                <span id="ai-status" class="badge badge-info">PyTorch Engine: CUDA / AMP</span>
+                <span id="ming-status" class="badge badge-purple">MING Stack: ACTIVE</span>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Grid -->
+        <main class="hmi-grid">
+            <!-- Left Column: Vision Inspection Viewer & Control Panel -->
+            <section class="card vision-card">
+                <div class="card-header">
+                    <h2>📷 Real-Time Camera Inspection</h2>
+                    <span id="part-sn" class="sn-display">SN: SN-ATF-2026-0000</span>
+                </div>
+                <div class="camera-viewport">
+                    <canvas id="camera-canvas" width="400" height="300"></canvas>
+                    <div id="decision-overlay" class="overlay overlay-idle">
+                        <span id="decision-text">SYSTEM IDLE</span>
+                        <span id="confidence-text">--%</span>
+                    </div>
+                </div>
+                <div class="inspection-details">
+                    <div class="metric-inline">
+                        <label>AI Classification:</label>
+                        <strong id="ai-label">--</strong>
+                    </div>
+                    <div class="metric-inline">
+                        <label>Inference Latency:</label>
+                        <strong id="ai-latency">0.0 ms</strong>
+                    </div>
+                    <div class="metric-inline">
+                        <label>PLC Cycle Time:</label>
+                        <strong id="plc-cycle">0 ms</strong>
+                    </div>
+                </div>
+
+                <!-- Manual HMI Control Panel -->
+                <div class="control-panel">
+                    <h3>🕹️ Manual PLC Override</h3>
+                    <div class="input-group">
+                        <input type="text" id="override-sn" placeholder="Part Serial Number..." value="SN-ATF-2026-TEST">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="force-defect"> Force Defect
+                        </label>
+                        <button id="btn-trigger" class="btn btn-primary">⚡ Trigger Inspection</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Metrics & Real-Time Telemetry Charts -->
+            <section class="card metrics-card">
+                <div class="card-header">
+                    <h2>📊 Telemetry & Yield Metrics</h2>
+                </div>
+                <div class="kpi-grid">
+                    <div class="kpi-box">
+                        <span class="kpi-title">Total Inspected</span>
+                        <span id="kpi-total" class="kpi-value">0</span>
+                    </div>
+                    <div class="kpi-box">
+                        <span class="kpi-title">Yield Rate</span>
+                        <span id="kpi-yield" class="kpi-value">100.0%</span>
+                    </div>
+                    <div class="kpi-box">
+                        <span class="kpi-title">Pass Count</span>
+                        <span id="kpi-pass" class="kpi-value kpi-pass">0</span>
+                    </div>
+                    <div class="kpi-box">
+                        <span class="kpi-title">Defect Count</span>
+                        <span id="kpi-fail" class="kpi-value kpi-fail">0</span>
+                    </div>
+                </div>
+
+                <!-- Live Cycle Time Chart -->
+                <div class="chart-container">
+                    <canvas id="telemetryChart"></canvas>
+                </div>
+
+                <!-- Event Console -->
+                <div class="console-box">
+                    <div class="console-header">📜 Real-Time ADS & AI Event Log</div>
+                    <div id="console-logs" class="console-logs">
+                        <p class="log-item log-info">[SYSTEM] ATF HMI Dashboard Initialized.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+apiVersion: 1
+
+datasources:
+  - name: ATF_InfluxDB_Telemetry
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    jsonData:
+      version: Flux
+      organization: atf_org
+      defaultBucket: atf_telemetry
+    secureJsonData:
+      token: atf-super-secret-influx-token
+    isDefault: true

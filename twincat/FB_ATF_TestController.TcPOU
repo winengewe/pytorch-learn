@@ -1,0 +1,86 @@
+FUNCTION_BLOCK FB_ATF_TestController
+VAR_INPUT
+    bExecute            : BOOL;             // Start sequence
+    bReset              : BOOL;             // Fault reset
+END_VAR
+VAR_OUTPUT
+    bBusy               : BOOL;
+    bDone               : BOOL;
+    bError              : BOOL;
+    nErrID              : UDINT;
+    bPassActuator       : BOOL;             // Pneumatic diverter to PASS bin
+    bFailActuator       : BOOL;             // Pneumatic diverter to REJECT bin
+END_VAR
+VAR
+    eState              : (ST_IDLE, ST_POSITIONING, ST_TRIGGER_VISION, ST_WAIT_AI_RESULT, ST_ACTUATE, ST_FAULT) := ST_IDLE;
+    tonTimeout          : TON;              // Inspection timeout timer
+    tonStrobe           : TON;              // High-speed LED strobe trigger
+    tStartTime          : TIME;
+END_VAR
+
+// Main State Machine Logic in TwinCAT 3 Structured Text
+CASE eState OF
+    ST_IDLE:
+        bBusy := FALSE;
+        bDone := FALSE;
+        bPassActuator := FALSE;
+        bFailActuator := FALSE;
+        
+        IF GVL_ATF.bTriggerInspection AND NOT bError THEN
+            eState := ST_POSITIONING;
+            GVL_ATF.nSystemState := 20; // INSPECTING
+            bBusy := TRUE;
+        END_IF
+
+    ST_POSITIONING:
+        // Motion synchronization: Pulse strobe light at exact encoder position
+        tonStrobe(IN := TRUE, PT := T#50MS);
+        IF tonStrobe.Q THEN
+            tonStrobe(IN := FALSE);
+            eState := ST_TRIGGER_VISION;
+        END_IF
+
+    ST_TRIGGER_VISION:
+        // Signal Python PyADS Middleware Gateway to capture frame and execute PyTorch model
+        GVL_ATF.bTriggerInspection := TRUE;
+        tonTimeout(IN := TRUE, PT := T#2000MS); // 2-second watchdog timeout
+        eState := ST_WAIT_AI_RESULT;
+
+    ST_WAIT_AI_RESULT:
+        tonTimeout(IN := TRUE, PT := T#2000MS);
+        
+        // Middleware writes nInspectionResult (1=PASS, 2=FAIL)
+        IF GVL_ATF.nInspectionResult > 0 THEN
+            tonTimeout(IN := FALSE);
+            eState := ST_ACTUATE;
+        ELSIF tonTimeout.Q THEN
+            // PyTorch inference watchdog expired
+            tonTimeout(IN := FALSE);
+            bError := TRUE;
+            nErrID := 1001; // Timeout Fault
+            eState := ST_FAULT;
+        END_IF
+
+    ST_ACTUATE:
+        IF GVL_ATF.nInspectionResult = 1 THEN
+            bPassActuator := TRUE;
+        ELSE
+            bFailActuator := TRUE;
+        END_IF
+        
+        GVL_ATF.nSystemState := 30; // COMPLETE
+        bDone := TRUE;
+        
+        // Reset handshakes
+        GVL_ATF.bTriggerInspection := FALSE;
+        eState := ST_IDLE;
+
+    ST_FAULT:
+        GVL_ATF.nSystemState := 99; // FAULT
+        IF bReset THEN
+            bError := FALSE;
+            nErrID := 0;
+            GVL_ATF.nInspectionResult := 0;
+            eState := ST_IDLE;
+        END_IF
+END_CASE

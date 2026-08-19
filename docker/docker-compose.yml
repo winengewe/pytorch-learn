@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  # M - MongoDB (Document Storage for Part Inspection Records)
+  mongodb:
+    image: mongo:6.0
+    container_name: atf_mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: atf_inspection_db
+    volumes:
+      - mongo_data:/data/db
+
+  # I - InfluxDB (Time-Series Telemetry for Cycle Times, Motor Positions & Model Metrics)
+  influxdb:
+    image: influxdb:2.7
+    container_name: atf_influxdb
+    restart: always
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: atf_admin_password_2026
+      DOCKER_INFLUXDB_INIT_ORG: atf_org
+      DOCKER_INFLUXDB_INIT_BUCKET: atf_telemetry
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: atf-super-secret-influx-token
+    volumes:
+      - influx_data:/var/lib/influxdb2
+
+  # N - Nginx (Reverse Proxy & Web HMI Load Balancer)
+  nginx:
+    image: nginx:alpine
+    container_name: atf_nginx
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - mongodb
+      - influxdb
+
+  # G - Grafana (Real-time Telemetry Dashboards)
+  grafana:
+    image: grafana/grafana:10.0.0
+    container_name: atf_grafana
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - influxdb
+
+volumes:
+  mongo_data:
+  influx_data:
+  grafana_data:

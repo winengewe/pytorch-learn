@@ -1,0 +1,54 @@
+system:
+  name: "ATF_Vision_Inspection_System"
+  version: "1.0.0"
+  environment: "production"
+
+twincat_ads:
+  net_id: "127.0.0.1.1.1" # Target PLC AmsNetId (e.g. 5.1.2.3.1.1)
+  ip_address: "127.0.0.1"
+  port: 851                # TwinCAT 3 PLC Run-Time System 1
+  polling_interval_ms: 10
+  simulation_mode: true    # Set false when connected to real Beckhoff IPC
+
+  # TwinCAT GVL Symbols
+  symbols:
+    trigger_inspection: "GVL_ATF.bTriggerInspection"
+    part_serial_number: "GVL_ATF.sPartSerialNumber"
+    part_type_id: "GVL_ATF.nPartTypeId"
+    conveyor_position: "GVL_ATF.fConveyorPosition"
+    inspection_result: "GVL_ATF.nInspectionResult"    # 0=IDLE, 1=PASS, 2=FAIL, 3=WARNING
+    confidence_score: "GVL_ATF.fConfidenceScore"
+    defect_count: "GVL_ATF.nDefectCount"
+    cycle_time_ms: "GVL_ATF.nCycleTimeMs"
+    system_state: "GVL_ATF.nSystemState"              # 10=IDLE, 20=INSPECTING, 30=COMPLETE, 99=FAULT
+    heartbeat: "GVL_ATF.bHeartbeat"
+
+vision_ai:
+  model_name: "atf_mobilenet_v3_defect"
+  num_classes: 3           # 0: Good/Pass, 1: Surface Defect, 2: Dimensional Error
+  confidence_threshold: 0.85
+  image_size: [224, 224]
+  device: "cuda"           # Auto-fallbacks to cpu/mps if unavailable
+  checkpoint_path: "checkpoints/atf_vision_best.pt"
+  use_amp: true
+  enable_onnx: true
+  onnx_path: "checkpoints/atf_vision.onnx"
+
+ming_stack:
+  mongodb:
+    uri: "mongodb://localhost:27017"
+    database: "atf_inspection_db"
+    collection: "inspection_records"
+  influxdb:
+    url: "http://localhost:8086"
+    token: "atf-super-secret-influx-token"
+    org: "atf_org"
+    bucket: "atf_telemetry"
+  grafana:
+    url: "http://localhost:3000"
+
+web_hmi:
+  host: "0.0.0.0"
+  port: 8000
+  websocket_path: "/ws/telemetry"
+  frame_fps: 30
